@@ -14,15 +14,25 @@
 .points { color: #79dce8; font-size: .9rem; margin-block-end: 10px; display: block; }
 .scenario { padding: 12px 16px; border-inline-start: 4px solid #d4af37; border-radius: 8px; background: #ffffff10; margin-block-end: 12px; }
 .scenario h4 { margin: 0 0 4px; color: #f3e5ab; }
+.scenario ol { margin: 6px 0; padding-inline-start: 22px; }
+.paper { display: grid; gap: 16px; }
+.paperHeader { text-align: center; padding: 16px; border: 1px solid #53748759; border-radius: 18px; background: #0d2335; }
+.paperHeader p { margin: 0; }
+.paperHeader h2 { margin: 8px 0 4px; font-size: 1.25rem; color: #f3e5ab; }
+.fields { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-block-start: 12px; text-align: start; }
+.fields span { display: inline-flex; align-items: flex-end; gap: 6px; flex: 1 1 160px; }
+.fields i { flex: 1; border-block-end: 1px solid #8fb1c4; min-height: 1.2em; }
+.note { margin: 0; padding: 10px 14px; border-inline-start: 4px solid #79dce8; background: #ffffff0d; border-radius: 8px; }
+.closing { text-align: center; margin: 4px 0 0; color: #bdcedb; }
 .item { padding-block: 12px; border-top: 1px solid #4d6f824d; }
 .item p { margin: 0 0 8px; }
-.item details { margin-block-start: 6px; }
-.item summary { cursor: pointer; color: #79dce8; }
-.item ul { margin: 6px 0 0; padding-inline-start: 22px; }
+.answer { margin-block-start: 6px; }
+.answer summary { cursor: pointer; color: #79dce8; }
+.answer ul { margin: 6px 0 0; padding-inline-start: 22px; }
 .choices { display: grid; gap: 8px; border: 0; padding: 0; margin: 8px 0; }
 .choices label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #587d936b; border-radius: 12px; cursor: pointer; }
 .choices label[data-state=correct] { border-color: #4ade80; background: #14532d55; }
 .choices label[data-state=wrong] { border-color: #f87171; background: #7f1d1d55; }
 .feedback { margin: 6px 0 0; font-size: .9rem; color: #bdcedb; }
 @media (max-width: 600px) { .panel { padding: 14px; } }
-@media print { .models, .actions, .score { display: none !important; } .workspace, .panel { background: #fff; color: #000; border-color: #999; } .item details { display: block; } }
+@media print { .models, .actions, .score, .template, .answer, .feedback { display: none !important; } .workspace, .panel, .paperHeader { background: #fff; color: #000; border-color: #999; } .scenario { background: #fff; } .scenario h4, .paperHeader h2, .closing { color: #000; } .panel { break-inside: avoid-page; } }
