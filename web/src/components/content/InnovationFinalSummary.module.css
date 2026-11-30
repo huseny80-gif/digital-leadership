@@ -1,0 +1,25 @@
+.workspace { --fs-ground: #052223; --fs-card: #0b3b3c; --fs-gold: #d4af37; --fs-heading: #f3e5ab; --fs-ink: #f8fafc; --fs-muted: #cbd5e1;
+  max-width: 1120px; margin-inline: auto; padding: 16px; border-radius: 20px; background: var(--fs-ground); color: var(--fs-ink); color-scheme: dark; line-height: 1.9; }
+.workspace *, .workspace *::before, .workspace *::after { box-sizing: border-box; min-width: 0; }
+.workspace :focus-visible { outline: 3px solid var(--fs-heading); outline-offset: 4px; }
+.intro h2 { color: var(--fs-heading); font-size: clamp(22px, 2.3vw, 28px); line-height: 1.6; margin-block-end: 8px; }
+.intro p { color: var(--fs-muted); max-width: 72ch; }
+.index { margin-block: 16px 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+.index a { display: inline-block; padding: 6px 12px; border: 1px solid var(--fs-gold); border-radius: 12px; color: var(--fs-heading); font-size: 14px; text-decoration: none; }
+.index a:hover { background: var(--fs-card); }
+.lecture { margin-block-end: 16px; border: 1px solid var(--fs-gold); border-radius: 20px; background: var(--fs-card); overflow: clip; scroll-margin-block-start: 100px; }
+.lecture > summary { padding: 16px; cursor: pointer; overflow-wrap: anywhere; }
+.lecture > summary::marker { color: var(--fs-gold); }
+.number { display: inline-block; margin-inline-end: 8px; color: var(--fs-gold); font-weight: 700; }
+.lecture h3 { display: inline; font-size: 18px; line-height: 1.8; color: var(--fs-heading); }
+.pages { display: block; color: var(--fs-muted); font-size: 13px; }
+.body { padding: 0 16px 16px; display: grid; gap: 14px; overflow-wrap: anywhere; }
+.section h4 { color: var(--fs-heading); font-size: 16px; margin-block-end: 4px; }
+.section h4 small { color: var(--fs-muted); font-weight: 400; margin-inline-start: 8px; }
+.section p { margin: 0 0 8px; }
+.section ul { margin: 0 0 8px; padding-inline-start: 24px; }
+.tableWrap { overflow-x: auto; margin-block-end: 8px; }
+.section table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.section th, .section td { border: 1px solid rgba(212, 175, 55, 0.45); padding: 8px 10px; text-align: start; vertical-align: top; }
+.section th { background: rgba(212, 175, 55, 0.18); color: var(--fs-heading); }
+@media (max-width: 640px) { .workspace { padding: 12px; border-radius: 14px; } .lecture h3 { font-size: 16px; } }

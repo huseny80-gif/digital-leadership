@@ -1,5 +1,6 @@
 import { SUBJECT_STUDY_IDS, studyModulesForSubject } from "./studyModules";
 import { reflectiveQuestions } from "@/content/reflectiveQuestions";
+import { INNOVATION_FINAL_SUMMARY_TAB_TITLE } from "@/content/innovationFinalSummary";
 
 export interface SubjectTabDef {
   key: string;
@@ -60,6 +61,12 @@ export function subjectTabs(
   if (subjectId === SUBJECT_STUDY_IDS.legal) {
     tabs.splice(tabs.findIndex(tab => tab.key === "exam-material") + 1, 0, {
       key: "reflective-questions", href: `/subjects/${subjectId}/reflective-questions`, label: reflectiveQuestions.title, icon: "💭", count: reflectiveQuestions.questions.length,
+    });
+  }
+  // The approved final-exam summary belongs to the innovation and project management course only.
+  if (subjectId === SUBJECT_STUDY_IDS.innovation) {
+    tabs.splice(tabs.findIndex(tab => tab.key === "exam-material") + 1, 0, {
+      key: "final-exam-summary", href: `/subjects/${subjectId}/final-exam-summary`, label: INNOVATION_FINAL_SUMMARY_TAB_TITLE, icon: "📝",
     });
   }
   return tabs;
