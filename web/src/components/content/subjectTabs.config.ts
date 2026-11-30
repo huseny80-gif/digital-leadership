@@ -36,6 +36,8 @@ export function subjectTabs(
       count: counts.lectures,
     },
     { key: "pdf", href: `/subjects/${subjectId}/pdf`, label: "PDF", icon: "📁" },
+    // The final exam paper (official template) is a main tab for every subject, right after PDF.
+    { key: "final-exam", href: `/subjects/${subjectId}/final-exam`, label: "الامتحان النهائي", icon: "📝" },
     { key: "summaries", href: modules?.summaries ?? `/subjects/${subjectId}/library?section=summaries`, label: modules ? "الملخصات والبودكاست" : "الملخصات", icon: "📄" },
     { key: "mind-maps", href: `/subjects/${subjectId}/mind-maps`, label: "خرائط ذهنية", icon: "◈" },
     {
@@ -65,7 +67,7 @@ export function subjectTabs(
   }
   // The approved final-exam summary belongs to the innovation and project management course only.
   if (subjectId === SUBJECT_STUDY_IDS.innovation) {
-    tabs.splice(tabs.findIndex(tab => tab.key === "exam-material") + 1, 0, {
+    tabs.splice(tabs.findIndex(tab => tab.key === "final-exam") + 1, 0, {
       key: "final-exam-summary", href: `/subjects/${subjectId}/final-exam-summary`, label: INNOVATION_FINAL_SUMMARY_TAB_TITLE, icon: "📝",
     });
   }
