@@ -9,21 +9,24 @@ import { finalExamForSubject, finalExamTotal } from "@/content/finalExams";
 import { innovationFinalSummary } from "@/content/innovationFinalSummary";
 
 describe("final exam papers and the innovation summary", () => {
-  it("adds the summary tab only to the innovation course, after the exam material", () => {
+  it("adds the summary tab only to the innovation course, right after the final exam tab", () => {
     const keys = subjectTabs(SUBJECT_STUDY_IDS.innovation).map(tab => tab.key);
-    expect(keys).toEqual(["lectures", "pdf", "summaries", "mind-maps", "assessments", "exam-material", "final-exam-summary", "assignments", "references", "resources", "updates"]);
+    expect(keys).toEqual(["lectures", "pdf", "final-exam", "final-exam-summary", "summaries", "mind-maps", "assessments", "exam-material", "assignments", "references", "resources", "updates"]);
     expect(subjectTabs(SUBJECT_STUDY_IDS.innovation).find(tab => tab.key === "final-exam-summary")).toMatchObject({ label: "ملخص الامتحان النهائي/ استاذ مبارك النعيمي", href: `/subjects/${SUBJECT_STUDY_IDS.innovation}/final-exam-summary` });
     for (const id of [SUBJECT_STUDY_IDS.ai, SUBJECT_STUDY_IDS.legal, SUBJECT_STUDY_IDS.risk, "other"]) expect(subjectTabs(id).some(tab => tab.key === "final-exam-summary")).toBe(false);
   });
-  it("shows the final exam link for every subject, keeping the weekly tests for the cybersecurity course", () => {
-    const { container, rerender } = render(<ExamMaterialSections subjectId={SUBJECT_STUDY_IDS.innovation} active="final" />);
-    expect(screen.getByRole("link", { name: "الامتحان النهائي" })).toHaveAttribute("aria-current", "page");
+  it("puts the final exam tab right after PDF for every subject", () => {
     for (const id of Object.values(SUBJECT_STUDY_IDS)) {
-      rerender(<ExamMaterialSections subjectId={id} active="groups" />);
-      expect(screen.getByRole("link", { name: "الامتحان النهائي" })).toHaveAttribute("href", `/subjects/${id}/exam-material/final-exam`);
-      expect(screen.queryByRole("link", { name: /اختبارات د. ضياء الأسبوعية/ }) !== null).toBe(id === SUBJECT_STUDY_IDS.cybersecurity);
+      const keys = subjectTabs(id).map(tab => tab.key);
+      expect(keys.slice(0, 3)).toEqual(["lectures", "pdf", "final-exam"]);
+      expect(subjectTabs(id).find(tab => tab.key === "final-exam")).toMatchObject({ label: "الامتحان النهائي", href: `/subjects/${id}/final-exam` });
     }
-    rerender(<ExamMaterialSections subjectId="other" active="groups" />);
+  });
+  it("keeps the weekly tests section for the cybersecurity course only", () => {
+    const { container, rerender } = render(<ExamMaterialSections subjectId={SUBJECT_STUDY_IDS.cybersecurity} active="groups" />);
+    expect(screen.getByRole("link", { name: /اختبارات د. ضياء الأسبوعية/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "الامتحان النهائي" })).toBeNull();
+    rerender(<ExamMaterialSections subjectId={SUBJECT_STUDY_IDS.innovation} active="groups" />);
     expect(container.querySelector("nav")).toBeNull();
   });
   it("carries every lecture of the summary with traceable pages", () => {

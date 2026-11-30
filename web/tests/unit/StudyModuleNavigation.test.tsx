@@ -39,7 +39,7 @@ describe("approved course study module navigation", () => {
 
   it("keeps the comprehensive test inside exam material without a separate subject tab", () => {
     const tabs = subjectTabs(INNOVATION_STUDY_SUBJECT_ID);
-    expect(tabs.map(tab => tab.key)).toEqual(["lectures", "pdf", "summaries", "mind-maps", "assessments", "exam-material", "final-exam-summary", "assignments", "references", "resources", "updates"]);
+    expect(tabs.map(tab => tab.key)).toEqual(["lectures", "pdf", "final-exam", "final-exam-summary", "summaries", "mind-maps", "assessments", "exam-material", "assignments", "references", "resources", "updates"]);
     expect(tabs.find(tab => tab.key === "exam-material")?.href).toBe(`/subjects/${INNOVATION_STUDY_SUBJECT_ID}/exam-material`);
     expect(tabs.some(tab => tab.key === "comprehensive")).toBe(false);
   });
