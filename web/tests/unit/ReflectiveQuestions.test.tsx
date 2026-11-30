@@ -8,7 +8,7 @@ import { reflectiveQuestions } from "@/content/reflectiveQuestions";
 describe("Dr. Saad reflective questions tab", () => {
   it("appears only in the legal and organizational course, right after the exam material", () => {
     const legal = subjectTabs(SUBJECT_STUDY_IDS.legal).map(tab => tab.key);
-    expect(legal).toEqual(["lectures", "pdf", "summaries", "mind-maps", "assessments", "exam-material", "reflective-questions", "assignments", "references", "resources", "updates"]);
+    expect(legal).toEqual(["lectures", "pdf", "final-exam", "summaries", "mind-maps", "assessments", "exam-material", "reflective-questions", "assignments", "references", "resources", "updates"]);
     const tab = subjectTabs(SUBJECT_STUDY_IDS.legal).find(item => item.key === "reflective-questions")!;
     expect(tab).toMatchObject({ label: "الأسئلة الفكرية الخمسة عشر د. سعد", count: 15, href: `/subjects/${SUBJECT_STUDY_IDS.legal}/reflective-questions` });
     for (const id of [SUBJECT_STUDY_IDS.ai, SUBJECT_STUDY_IDS.cybersecurity, SUBJECT_STUDY_IDS.risk, "other"]) expect(subjectTabs(id).some(item => item.key === "reflective-questions")).toBe(false);

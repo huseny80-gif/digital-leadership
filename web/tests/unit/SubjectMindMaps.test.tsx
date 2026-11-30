@@ -21,7 +21,7 @@ function mount(document: SummaryVisualDocument = doc) { return render(<SubjectMi
 
 describe("source-bound subject mind maps", () => {
   it("inserts the independent tab immediately after summaries without moving the existing sections", () => {
-    expect(subjectTabs("subject").map(tab => tab.key)).toEqual(["lectures", "pdf", "summaries", "mind-maps", "assessments", "exam-material", "assignments", "references", "resources", "updates"]);
+    expect(subjectTabs("subject").map(tab => tab.key)).toEqual(["lectures", "pdf", "final-exam", "summaries", "mind-maps", "assessments", "exam-material", "assignments", "references", "resources", "updates"]);
   });
   it("renders every point of the approved summary and shows the exact explanation and evidence on selection", () => {
     mount();
