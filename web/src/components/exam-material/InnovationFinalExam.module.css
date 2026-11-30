@@ -1,0 +1,28 @@
+.workspace { display: grid; gap: 16px; color: #e8f0fa; margin-block: 16px 30px; line-height: 1.9; min-width: 0; }
+.workspace *, .workspace *::before, .workspace *::after { box-sizing: border-box; min-width: 0; }
+.template { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.template li { padding: 6px 12px; border: 1px solid #4d728459; border-radius: 12px; background: #10283a; font-size: .9rem; }
+.template b { color: #79dce8; }
+.models { display: flex; flex-wrap: wrap; gap: 8px; }
+.models button, .actions button { border: 1px solid #4d728459; border-radius: 12px; padding: 10px 16px; background: transparent; color: #e8f0fa; font: inherit; cursor: pointer; }
+.models button[aria-pressed=true] { background: #157e91; border-color: #72dfed; color: #fff; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.primary { border: 1px solid #62d8e4 !important; background: linear-gradient(120deg, #087a8d, #12888a) !important; color: #fff !important; }
+.score { padding: 12px 16px; border: 1px solid #72dfed; border-radius: 14px; background: #0f3a47; font-weight: 700; }
+.panel { border: 1px solid #53748759; border-radius: 20px; background: linear-gradient(140deg, #153345e8, #0a1b2ce8); padding: 20px; }
+.panel h3 { margin: 0 0 4px; font-size: 1.15rem; }
+.points { color: #79dce8; font-size: .9rem; margin-block-end: 10px; display: block; }
+.scenario { padding: 12px 16px; border-inline-start: 4px solid #d4af37; border-radius: 8px; background: #ffffff10; margin-block-end: 12px; }
+.scenario h4 { margin: 0 0 4px; color: #f3e5ab; }
+.item { padding-block: 12px; border-top: 1px solid #4d6f824d; }
+.item p { margin: 0 0 8px; }
+.item details { margin-block-start: 6px; }
+.item summary { cursor: pointer; color: #79dce8; }
+.item ul { margin: 6px 0 0; padding-inline-start: 22px; }
+.choices { display: grid; gap: 8px; border: 0; padding: 0; margin: 8px 0; }
+.choices label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #587d936b; border-radius: 12px; cursor: pointer; }
+.choices label[data-state=correct] { border-color: #4ade80; background: #14532d55; }
+.choices label[data-state=wrong] { border-color: #f87171; background: #7f1d1d55; }
+.feedback { margin: 6px 0 0; font-size: .9rem; color: #bdcedb; }
+@media (max-width: 600px) { .panel { padding: 14px; } }
+@media print { .models, .actions, .score { display: none !important; } .workspace, .panel { background: #fff; color: #000; border-color: #999; } .item details { display: block; } }
