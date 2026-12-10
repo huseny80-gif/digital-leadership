@@ -1,6 +1,7 @@
 import { SUBJECT_STUDY_IDS, studyModulesForSubject } from "./studyModules";
 import { reflectiveQuestions } from "@/content/reflectiveQuestions";
 import { INNOVATION_FINAL_SUMMARY_TAB_TITLE } from "@/content/innovationFinalSummary";
+import { FINAL_REVIEW_TAB_TITLE, finalReviewForSubject } from "@/content/finalReview";
 
 export interface SubjectTabDef {
   key: string;
@@ -59,6 +60,12 @@ export function subjectTabs(
     { key: "resources", href: `/subjects/${subjectId}/library?section=resources`, label: "الموارد", icon: "📁" },
     { key: "updates", href: `/subjects/${subjectId}/library?section=updates`, label: "التحديثات", icon: "🗓️" },
   ];
+  // The interactive final-review workspace («النهائي») is a main tab for the courses that have reviewed material.
+  if (finalReviewForSubject(subjectId)) {
+    tabs.splice(tabs.findIndex(tab => tab.key === "final-exam") + 1, 0, {
+      key: "final-review", href: `/subjects/${subjectId}/final-review`, label: FINAL_REVIEW_TAB_TITLE, icon: "🏁",
+    });
+  }
   // The reviewed reflective-question bank belongs to the legal and organizational course only.
   if (subjectId === SUBJECT_STUDY_IDS.legal) {
     tabs.splice(tabs.findIndex(tab => tab.key === "exam-material") + 1, 0, {
