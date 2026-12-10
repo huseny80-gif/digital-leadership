@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-vBX5KT6bCHn3DDmwBx436UJ1hfSLnm92hePdW21U1ks='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-s/viyywYythL68ZZOYnGtUG8EDOR8JmyF6gOZRkHEpE='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>النهائي — دليل المراجعة التفاعلي لخمس مواد</title>
 <style>
@@ -1751,7 +1751,7 @@ function lb(n){var l=lev(n);return '<span class="lvbadge '+l[1]+'">'+n+' · '+l[
 function openErr(){return st.log.filter(function(e){return !e.rev}).length}
 function renderTabs(){
   var el=$('#tabs'),sl=el.scrollLeft;
-  var h=SUBJ.filter(function(s){return ALLOW.length>1&&inAllow(s.id)||!ALLOW.length}).map(function(s){return '<button class="tab'+(st.subj===s.id?' on':'')+(s.star?' star':'')+'" data-a="subj" data-v="'+s.id+'" role="tab">'+(s.star?'★ ':'')+s.short+'</button>'}).join('');
+  var h=SUBJ.filter(function(s){return inAllow(s.id)}).map(function(s){return '<button class="tab'+(st.subj===s.id?' on':'')+(s.star?' star':'')+'" data-a="subj" data-v="'+s.id+'" role="tab">'+(s.star?'★ ':'')+s.short+'</button>'}).join('');
   h+='<button class="tab'+(st.subj==='err'?' on':'')+'" data-a="subj" data-v="err" role="tab">سجل الأخطاء<span class="badge">'+openErr()+'</span></button>';
   el.innerHTML=h;el.scrollLeft=sl;
   var on=el.querySelector('.tab.on');try{if(on)on.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}
@@ -2138,7 +2138,15 @@ function saveFile(scope){
   var p=printBody(scope),dlp=null;
   var get=(typeof claude!=='undefined'&&claude&&claude.use)?claude.use('downloads'):Promise.resolve(null);
   get.then(function(dl){
-    if(!dl){pdlg('<b>الحفظ غير متاح في هذا العرض</b><p>افتح الصفحة في متصفح على جهاز كمبيوتر أو حدّث تطبيق Claude ثم أعد المحاولة.</p><div class="row"><button class="btn" data-a="dclose">حسناً</button></div>');return}
+    if(!dl){
+      /* plain browser (platform iframe): download the printable HTML through a Blob link */
+      try{
+        var blob=new Blob([printDoc(p.t,p.b)],{type:'text/html;charset=utf-8'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=u;a.download=p.n;a.style.display='none';document.body.appendChild(a);a.click();
+        setTimeout(function(){if(a.parentNode)a.parentNode.removeChild(a);URL.revokeObjectURL(u)},1500);
+        pdlg('<b>تم حفظ الملف</b><p>افتحه على جهازك: يبدأ حوار الطباعة تلقائياً، ويمكنك اختيار «حفظ بصيغة PDF» أيضاً.</p><div class="row"><button class="btn" data-a="dclose">حسناً</button></div>');
+      }catch(e){pdlg('<b>تعذّر حفظ الملف</b><p>افتح الصفحة في نافذة مستقلة ثم أعد المحاولة.</p><div class="row"><button class="btn" data-a="dclose">حسناً</button></div>')}
+      return}
     return dl.save({filename:p.n,data:printDoc(p.t,p.b)}).then(function(){pdlg('<b>تم حفظ الملف</b><p>افتحه على جهازك: يبدأ حوار الطباعة تلقائياً، ويمكنك اختيار «حفظ بصيغة PDF» أيضاً.</p><div class="row"><button class="btn" data-a="dclose">حسناً</button></div>')},function(e){if(e&&e.code==='declined')return;pdlg('<b>تعذّر حفظ الملف</b><p>'+esc((e&&e.message)||'خطأ غير معروف')+'</p><div class="row"><button class="btn" data-a="dclose">حسناً</button></div>')});
   }).catch(function(){pdlg('<b>الحفظ غير متاح</b><div class="row"><button class="btn" data-a="dclose">حسناً</button></div>')});
 }
