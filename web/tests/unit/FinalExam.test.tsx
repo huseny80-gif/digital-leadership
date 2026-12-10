@@ -11,7 +11,7 @@ import { innovationFinalSummary } from "@/content/innovationFinalSummary";
 describe("final exam papers and the innovation summary", () => {
   it("adds the summary tab only to the innovation course, right after the final exam tab", () => {
     const keys = subjectTabs(SUBJECT_STUDY_IDS.innovation).map(tab => tab.key);
-    expect(keys).toEqual(["lectures", "pdf", "final-exam", "final-exam-summary", "summaries", "mind-maps", "assessments", "exam-material", "assignments", "references", "resources", "updates"]);
+    expect(keys).toEqual(["lectures", "pdf", "final-exam", "final-exam-summary", "final-review", "summaries", "mind-maps", "assessments", "exam-material", "assignments", "references", "resources", "updates"]);
     expect(subjectTabs(SUBJECT_STUDY_IDS.innovation).find(tab => tab.key === "final-exam-summary")).toMatchObject({ label: "ملخص الامتحان النهائي/ استاذ مبارك النعيمي", href: `/subjects/${SUBJECT_STUDY_IDS.innovation}/final-exam-summary` });
     for (const id of [SUBJECT_STUDY_IDS.ai, SUBJECT_STUDY_IDS.legal, SUBJECT_STUDY_IDS.risk, "other"]) expect(subjectTabs(id).some(tab => tab.key === "final-exam-summary")).toBe(false);
   });
