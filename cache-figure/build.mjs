@@ -14,9 +14,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const theme = process.argv.includes("--light") ? "light" : "dark";
 
 // ---------- truth: the model ----------
-const HIT_NS = 1;     // an L1/L2-class cache hit: about a nanosecond
+const HIT_NS = 1;     // L1 hit: about a nanosecond (4 cycles)
+const L2_NS = 4;      // L2 hit: about 4 ns (12-14 cycles)
 const MISS_NS = 100;  // a trip to DRAM main memory: about 100 ns
-const LINES = 4;      // cache lines in this toy cache
+const LINES = 4;      // L1 lines in this toy cache
+const L2_LINES = 8;   // L2 lines: twice as many, further away
 const KEYS = "ABCDEFGHIJKLMNOP".split(""); // 16 blocks in main memory
 
 // ---------- world layout (x, y on the floor, z up) ----------
@@ -41,6 +43,13 @@ const SCREW_Z = 5.2, SCREW_R = 1.7;
 const SHUTTLE = { x: -14, y: -17, w: 28, d: 34, r: 2.5 };
 const SH_Z0 = 6.4, SH_Z1 = 12.4;
 const HOME = -64, FAR = 62;                       // shuttle travel along x
+
+// L2: a wider rack behind the middle of the rail, 2 rows x 4 tiles
+const L2 = { x: -54, y: -56, w: 76, d: 35, r: 3 };
+const L2_H = 8;
+const L2_TW = 14, L2_TD = 12;
+const l2Tile = (i) => ({ x: L2.x + 4 + (i % 4) * 18, y: L2.y + 4 + Math.floor(i / 4) * 15, w: L2_TW, d: L2_TD, r: 1 });
+const L2_STOP = L2.x + L2.w / 2;                  // shuttle x when it serves L2
 
 const MOTOR = { x: 84, y: -12, w: 16, d: 24, r: 2 };
 const MOTOR_H = 18;
@@ -175,6 +184,22 @@ function motor() {
   return out.join("");
 }
 
+function level2() {
+  const out = [`<path class="iso-halo" d="${k.haloOf(L2, 0, 0.1, P)}" style="filter:blur(3px)"/>`];
+  out.push(S(k.slabOf(L2, 0, L2_H, P, 4, 0.8), { tone: "mid", inner: L(k.sideSeam(L2, 3, P, 4), { tone: "faint" }) }));
+  for (let i = 0; i < L2_LINES; i++) out.push(L(k.planOutline(k.insetPlan(l2Tile(i), -1.2), L2_H, P, 3), { tone: "lo" }));
+  out.push(D(k.corners(L2, 2).map(([x, y]) => at([x, y, L2_H])), { size: 0.45 }));
+  // a stop mark on the front edge where the shuttle parks to read L2
+  out.push(S(k.slabOf({ x: L2_STOP - 2, y: L2.y + L2.d, w: 4, d: 2.4, r: 0.6 }, 0, L2_H - 2, P, 2), { tone: "lo" }));
+  const order = byDepth([...Array(L2_LINES).keys()], (i) => { const t = l2Tile(i); return [t.x + t.w / 2, t.y + t.d / 2]; });
+  for (const i of order) {
+    const plan = l2Tile(i);
+    out.push(`<g data-l2="${i}" style="opacity:0">${tileSvg(plan, L2_H, 3, "", { part: `l${i}`, size: 6.5 })}` +
+      `<path class="iso-line" data-tone="lit" data-flash="l${i}" style="opacity:0;stroke-width:1" d="${k.planOutline(k.insetPlan(plan, -1.2), L2_H, P, 3)}"/></g>`);
+  }
+  return out.join("");
+}
+
 function shuttle() {
   const out = [`<path class="iso-halo" d="${k.haloOf(k.insetPlan(SHUTTLE, 2), 3, 0.1, P)}" style="filter:blur(3px)"/>`];
   // four bushings riding the rails
@@ -233,15 +258,17 @@ const needleAt = (ns) => {
 
 const flyer = `<g data-part="flyer" style="opacity:0">${tileSvg({ x: -TILE_W / 2, y: -TILE_D / 2, w: TILE_W, d: TILE_D, r: 1 }, 0, TILE_H, "", { lit: true, part: "flyer" })}</g>`;
 
+const flyer2 = `<g data-part="flyer2" style="opacity:0">${tileSvg({ x: -L2_TW / 2, y: -L2_TD / 2, w: L2_TW, d: L2_TD, r: 1 }, 0, 3, "", { lit: true, part: "flyer2", size: 6.5 })}</g>`;
+
 const svg = k.figureSvg({
   width: WIDTH, height: HEIGHT,
   label: "منضدة قراءة تشرح الذاكرة المؤقتة: معالج بجواره رف صغير من أربع خانات (الذاكرة المؤقتة)، وفي الطرف البعيد صينية من ست عشرة بلاطة (الذاكرة الرئيسية) يصل إليها مكوك على قضيب لولبي. الطلب الموجود في الرف يُخدم فورًا، وغير الموجود يتطلب رحلة المكوك ثم يحل محل الأقدم استخدامًا.",
   body: [
-    plate(), processor(), rack(), slots(), railsBack(),
+    plate(), processor(), rack(), slots(), level2(), railsBack(),
     `<g data-part="shuttle" transform="${k.translateAlong(P, [HOME, 0, 0])}">${shuttle()}</g>`,
     motor(), memory(), gauge(),
     `<path data-part="needle" class="iso-line" data-tone="lit" data-free="start" d="${needleAt(0)}" style="stroke-width:1"/>`,
-    flyer,
+    flyer, flyer2,
   ],
 });
 
@@ -249,7 +276,8 @@ const svg = k.figureSvg({
 const live = `
 const P = ${JSON.stringify(P)};
 const KEYS = ${JSON.stringify(KEYS)};
-const HIT_NS = ${HIT_NS}, MISS_NS = ${MISS_NS}, LINES = ${LINES};
+const HIT_NS = ${HIT_NS}, L2_NS = ${L2_NS}, MISS_NS = ${MISS_NS}, LINES = ${LINES}, L2_LINES = ${L2_LINES}, L2_STOP = ${L2_STOP};
+const L2C = ${JSON.stringify(Array.from({ length: L2_LINES }, (_, i) => { const t = l2Tile(i); return [t.x + t.w / 2, t.y + t.d / 2]; }))}, L2_Z = ${L2_H};
 const HOME = ${HOME}, FAR = ${FAR}, SH_Z1 = ${SH_Z1};
 const SLOT = { x: ${SLOT_X + TILE_W / 2}, y: ${JSON.stringify(SLOT_Y.map((y) => y + TILE_D / 2))}, z: ${RACK_H} };
 const DIAL = ${JSON.stringify(DIAL)}, DIAL_R = ${DIAL_R}, DIAL_TOP = ${DIAL_TOP}, DIAL_FROM = ${DIAL_FROM}, DIAL_SPAN = ${DIAL_SPAN};
@@ -257,43 +285,56 @@ const needleAt = ${needleAt.toString().replace("k.lineOnTop", "lineOnTop")};
 const stage = document.querySelector(".iso-stage");
 const svg = stage.querySelector("svg");
 const $ = (s) => svg.querySelector(s);
-const shuttle = $('[data-part="shuttle"]'), cargo = $('[data-part="cargo"]'), flyer = $('[data-part="flyer"]');
+const shuttle = $('[data-part="shuttle"]'), cargo = $('[data-part="cargo"]'), flyer = $('[data-part="flyer"]'), flyer2 = $('[data-part="flyer2"]');
 const needle = $('[data-part="needle"]'), lampOn = $('[data-part="lamp-on"]');
 const readout = document.querySelector("[data-readout]");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
-// cache state: slot -> key, and recency (0 = most recent)
-const lines = Array(LINES).fill(null), age = Array(LINES).fill(0);
-let hits = 0, total = 0;
+// two levels, each a set of lines with LRU ages (0 = most recent)
+const level = (n) => ({ keys: Array(n).fill(null), age: Array(n).fill(0) });
+const c1 = level(LINES), c2 = level(L2_LINES);
+const count = { l1: 0, l2: 0, mem: 0 };
 const setLetter = (name, key) => { const t = svg.querySelector('[data-letter="' + name + '"]'); if (t) t.textContent = key || ""; };
-const setPips = () => lines.forEach((key, i) => [0, 1, 2].forEach((j) => { $('[data-pip="' + i + '-' + j + '"]').style.opacity = key && age[i] > j ? 1 : 0; }));
-const touch = (slot, fresh) => { const was = fresh ? Infinity : age[slot]; lines.forEach((k, i) => { if (k && i !== slot && age[i] < was) age[i]++; }); age[slot] = 0; };
-const victim = () => { const free = lines.indexOf(null); if (free >= 0) return free; return age.indexOf(Math.max(...age)); };
+const setPips = () => c1.keys.forEach((key, i) => [0, 1, 2].forEach((j) => { $('[data-pip="' + i + '-' + j + '"]').style.opacity = key && c1.age[i] > j ? 1 : 0; }));
+const touch = (c, slot, fresh) => { const was = fresh ? Infinity : c.age[slot]; c.keys.forEach((k, i) => { if (k && i !== slot && c.age[i] < was) c.age[i]++; }); c.age[slot] = 0; };
+const victim = (c) => { const free = c.keys.indexOf(null); if (free >= 0) return free; return c.age.indexOf(Math.max(...c.age)); };
+const flash = (name, v) => { const el = svg.querySelector('[data-flash="' + name + '"]'); if (el) el.style.opacity = v; };
+const l1g = (i) => $('[data-slot="' + i + '"]'), l2g = (i) => $('[data-l2="' + i + '"]');
 
-// a request is a timeline of phases (seconds); the model above decides which one
+// a request is a timeline of phases (seconds); the two-level model decides which one
 function plan(key) {
-  const slot = lines.indexOf(key);
-  if (slot >= 0) return { key, hit: true, slot, ns: HIT_NS, phases: [["serve", 0.55]] };
-  return { key, hit: false, slot: victim(), ns: MISS_NS, phases: [["go", 1.15], ["fetch", 0.4], ["back", 1.15], ["evict", 0.3], ["place", 0.7], ["serve", 0.4]] };
+  const s1 = c1.keys.indexOf(key);
+  if (s1 >= 0) return { key, where: "l1", s1, ns: HIT_NS, phases: [["serve", 0.55]] };
+  const s2 = c2.keys.indexOf(key);
+  const fill1 = [["evict1", 0.3], ["place1", 0.7], ["serve", 0.4]];
+  if (s2 >= 0) return { key, where: "l2", s1: victim(c1), s2, ns: L2_NS, phases: [["go2", 0.6], ["fetch2", 0.35], ["back2", 0.6], ...fill1] };
+  return { key, where: "mem", s1: victim(c1), s2: victim(c2), ns: MISS_NS,
+    phases: [["go", 1.15], ["fetch", 0.4], ["toL2", 0.8], ["evict2", 0.3], ["place2", 0.6], ["back2", 0.6], ...fill1] };
 }
 let job = null, queue = [], clock = 0, last = 0, frame = 0, visible = false, touring = true, tourAt = 0, idle = 0, nsShown = 0, nsTarget = 0;
-const TOUR = "ABACABDAEBAFACBAGHAB".split("");
+// a working set of 4 hot keys plus a wider ring that L2 can hold: shows all three outcomes
+const TOUR = "ABACDABEAFBACGAEBFAHCBEA".split("");
 const say = (text) => { if (readout.textContent !== text) readout.textContent = text; stage.setAttribute("aria-valuetext", text); };
-const rate = () => total ? Math.round(hits / total * 100) : 0;
 function begin(key) {
   job = plan(key); clock = 0; nsTarget = 0;
   say("طلب " + key + " …");
-  if (job.hit) svg.querySelector('[data-flash="s' + job.slot + '"]').style.opacity = 1;
-  else { setLetter("cargo", key); setLetter("flyer", key); }
+  if (job.where === "l1") flash("s" + job.s1, 1);
+  else ["cargo", "flyer", "flyer2"].forEach((n) => setLetter(n, key));
 }
 function finish() {
-  total++; if (job.hit) hits++;
-  if (!job.hit) { lines[job.slot] = job.key; setLetter("s" + job.slot, job.key); $('[data-slot="' + job.slot + '"]').style.opacity = 1; flyer.style.opacity = 0; }
-  touch(job.slot, !job.hit); setPips();
-  svg.querySelector('[data-flash="s' + job.slot + '"]').style.opacity = 0;
-  say((job.hit ? "إصابة ✓ " : "إخفاق ✗ ") + job.key + " · " + job.ns + " ns · نسبة الإصابة " + rate() + "% (" + hits + "/" + total + ")");
+  count[job.where]++;
+  if (job.where !== "l1") {
+    c1.keys[job.s1] = job.key; setLetter("s" + job.s1, job.key); l1g(job.s1).style.opacity = 1; flyer.style.opacity = 0;
+  }
+  if (job.where === "mem") touch(c2, job.s2, true);
+  if (job.where === "l2") touch(c2, job.s2, false);
+  touch(c1, job.s1, job.where !== "l1"); setPips();
+  flash("s" + job.s1, 0);
+  const total = count.l1 + count.l2 + count.mem;
+  const label = { l1: "إصابة L1 ✓ ", l2: "إصابة L2 ✓ ", mem: "إخفاق ✗ ذاكرة رئيسية " }[job.where];
+  say(label + job.key + " · " + job.ns + " ns · L1 " + count.l1 + " · L2 " + count.l2 + " · RAM " + count.mem + " من " + total);
   job = null;
 }
 function phaseAt(t) {
@@ -302,23 +343,33 @@ function phaseAt(t) {
   return ["end", 1];
 }
 const total_ = (j) => j.phases.reduce((s, p) => s + p[1], 0);
+const fly = (el, from, to, e, lift) => {
+  el.style.opacity = 1;
+  el.setAttribute("transform", translateAlong(P, [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * e + (i === 2 ? Math.sin(Math.PI * e) * lift : 0))));
+};
 function pose() {
   let x = HOME, cargoOn = 0, lamp = 0;
   if (job) {
     const [name, u] = phaseAt(clock);
     const e = ease(clamp01(u));
     nsTarget = job.ns * clamp01(clock / total_(job));
+    const r = "r" + KEYS.indexOf(job.key);
     if (name === "go") x = HOME + (FAR - HOME) * e;
-    if (name === "fetch") { x = FAR; cargoOn = e; svg.querySelector('[data-flash="r' + KEYS.indexOf(job.key) + '"]').style.opacity = 1 - Math.abs(2 * u - 1) * 0.6; }
-    if (name === "back") { x = FAR + (HOME - FAR) * e; cargoOn = 1; svg.querySelector('[data-flash="r' + KEYS.indexOf(job.key) + '"]').style.opacity = 0; }
-    if (name === "evict") { cargoOn = 1; if (lines[job.slot]) $('[data-slot="' + job.slot + '"]').style.opacity = 1 - e; }
-    if (name === "place") {
-      $('[data-slot="' + job.slot + '"]').style.opacity = 0;
-      const sx = HOME, sy = 0, sz = SH_Z1, tx = SLOT.x, ty = SLOT.y[job.slot], tz = SLOT.z;
-      const lift = Math.sin(Math.PI * e) * 22;
-      flyer.style.opacity = 1;
-      flyer.setAttribute("transform", translateAlong(P, [sx + (tx - sx) * e, sy + (ty - sy) * e, sz + (tz - sz) * e + lift]));
+    if (name === "fetch") { x = FAR; cargoOn = e; flash(r, 1 - Math.abs(2 * u - 1) * 0.6); }
+    if (name === "toL2") { x = FAR + (L2_STOP - FAR) * e; cargoOn = 1; flash(r, 0); }
+    if (name === "evict2") { x = L2_STOP; cargoOn = 1; if (c2.keys[job.s2]) l2g(job.s2).style.opacity = 1 - e; }
+    if (name === "place2") {
+      x = L2_STOP; cargoOn = 1; l2g(job.s2).style.opacity = 0;
+      fly(flyer2, [L2_STOP, 0, SH_Z1], [L2C[job.s2][0], L2C[job.s2][1], L2_Z], e, 14);
     }
+    if (name === "go2") x = HOME + (L2_STOP - HOME) * e;
+    if (name === "fetch2") { x = L2_STOP; cargoOn = e; flash("l" + job.s2, 1 - Math.abs(2 * u - 1) * 0.6); }
+    if (name === "back2") {
+      x = L2_STOP + (HOME - L2_STOP) * e; cargoOn = 1; flash("l" + job.s2, 0);
+      if (job.where === "mem" && flyer2.style.opacity !== "0") { c2.keys[job.s2] = job.key; setLetter("l" + job.s2, job.key); l2g(job.s2).style.opacity = 1; flyer2.style.opacity = 0; }
+    }
+    if (name === "evict1") { cargoOn = 1; if (c1.keys[job.s1]) l1g(job.s1).style.opacity = 1 - e; }
+    if (name === "place1") { l1g(job.s1).style.opacity = 0; fly(flyer, [HOME, 0, SH_Z1], [SLOT.x, SLOT.y[job.s1], SLOT.z], e, 22); }
     if (name === "serve") { lamp = Math.sin(Math.PI * clamp01(u)); }
     if (name === "end") finish();
   }
@@ -354,21 +405,22 @@ const body = k.plateHtml({
   fig: "شكل 1",
   title: "كيف تعمل الذاكرة المؤقتة",
   hint: "انقر بلاطة في الذاكرة الرئيسية أو اضغط A–P",
-  readout: "بارد: الذاكرة المؤقتة فارغة",
+  readout: "بارد: L1 وL2 فارغان",
   keys: [
     { mark: "lit", label: "النسخة المجلوبة: ما يتحرك عند الإخفاق" },
-    { mark: "raised", label: "رف من 4 خانات قريب من المعالج (الذاكرة المؤقتة)" },
-    { mark: "flat", label: "16 بلاطة بعيدة (الذاكرة الرئيسية RAM)" },
+    { mark: "raised", label: "L1: رف من 4 خانات بجوار المعالج (≈1 ns)" },
+    { mark: "raised", label: "L2: رف من 8 خانات في منتصف القضيب (≈4 ns)" },
+    { mark: "flat", label: "16 بلاطة بعيدة: الذاكرة الرئيسية RAM (≈100 ns)" },
   ],
   caption:
-    "اطلب حرفًا: إن كان في الرف القريب فهي «إصابة» ويُخدم خلال نحو 1 نانوثانية، والمؤشر بالكاد يتحرك. وإن لم يكن فهو «إخفاق»: يقطع المكوك القضيب كله ليجلب نسخة من الذاكرة الرئيسية (نحو 100 نانوثانية، أبطأ بمئة مرة)، ثم توضع النسخة في الرف مكان الخانة الأقدم استخدامًا (LRU)، والنقاط بجانب كل خانة تعدّ عمرها. لأن البرامج تعود إلى البيانات نفسها مرارًا (المحلية)، تصيب معظم الطلبات بعد الإخفاقات الأولى. الحركة مبطّأة للعين؛ الأرقام في المؤشر والقراءة هي الأزمنة الحقيقية التقريبية.",
+    "اطلب حرفًا. إن كان في L1 بجوار المعالج فهي إصابة تُخدم خلال نحو 1 نانوثانية. وإن لم يكن، يذهب المكوك أولًا إلى L2 في منتصف الطريق: إن وجده هناك فهي إصابة L2 (نحو 4 نانوثوانٍ) وتُنسخ البلاطة إلى L1. وإن غاب عن المستويين يقطع المكوك القضيب كله إلى الذاكرة الرئيسية (نحو 100 نانوثانية)، ويضع نسخة في L2 وهو عائد ثم أخرى في L1. كل مستوى يطرد الأقدم استخدامًا (LRU)، والنقاط بجانب خانات L1 تعدّ عمرها. L1 صغير وسريع، وL2 أكبر وأبطأ قليلًا، فيلتقط ما طُرد من L1 قبل أن تضطر الرحلة الطويلة. الحركة مبطّأة للعين والمسافات ليست بمقياس؛ الأرقام في المؤشر والقراءة هي الأزمنة الحقيقية التقريبية.",
   body: `<div class="iso-stage" tabindex="0" role="application" aria-label="الذاكرة المؤقتة: اضغط حرفًا من A إلى P لطلبه">${svg}</div>`,
 });
 
 const file = theme === "light" ? "cache-light.html" : "cache.html";
 const html = k.pageHtml({ title: "كيف تعمل الذاكرة المؤقتة", theme, body, script: kitScript() + live })
   .replace('<html lang="en">', '<html lang="ar" dir="rtl">')
-  .replace("</title>", '</title><meta name="claude:search" content="An interactive isometric figure explaining how a CPU cache works, in Arabic. A small four-slot rack beside a processor is the cache; a far tray of sixteen tiles is main memory, reached by a shuttle on a lead-screw rail. Click a tile or press A to P to request it and watch hits (about 1 ns) and misses (about 100 ns) with LRU eviction and a live hit rate.">')
+  .replace("</title>", '</title><meta name="claude:search" content="An interactive isometric figure explaining how a CPU cache works, in Arabic. A small four-slot rack beside a processor is the cache; a far tray of sixteen tiles is main memory, with an eight-slot L2 rack midway along the shuttle lead-screw rail. Click a tile or press A to P to request it and watch hits (about 1 ns) and misses (about 100 ns) with LRU eviction and a live hit rate.">')
   .replace("</style>", ".iso-svg{direction:ltr}.iso-plate-corner{direction:rtl}</style>");
 writeFileSync(join(HERE, file), html);
 console.log("wrote", file);
