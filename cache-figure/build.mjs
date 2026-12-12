@@ -368,6 +368,7 @@ const body = k.plateHtml({
 const file = theme === "light" ? "cache-light.html" : "cache.html";
 const html = k.pageHtml({ title: "كيف تعمل الذاكرة المؤقتة", theme, body, script: kitScript() + live })
   .replace('<html lang="en">', '<html lang="ar" dir="rtl">')
+  .replace("</title>", '</title><meta name="claude:search" content="An interactive isometric figure explaining how a CPU cache works, in Arabic. A small four-slot rack beside a processor is the cache; a far tray of sixteen tiles is main memory, reached by a shuttle on a lead-screw rail. Click a tile or press A to P to request it and watch hits (about 1 ns) and misses (about 100 ns) with LRU eviction and a live hit rate.">')
   .replace("</style>", ".iso-svg{direction:ltr}.iso-plate-corner{direction:rtl}</style>");
 writeFileSync(join(HERE, file), html);
 console.log("wrote", file);
