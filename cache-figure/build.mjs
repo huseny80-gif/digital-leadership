@@ -212,7 +212,7 @@ function shuttle() {
   out.push(L(k.planOutline(bed, SH_Z1, P, 3), { tone: "lo" }));
   out.push(D(k.corners(SHUTTLE, 2.4).map(([x, y]) => at([x, y, SH_Z1])), { size: 0.45 }));
   // cargo: the fetched copy, the one lit part
-  out.push(`<g data-part="cargo" style="opacity:0">${tileSvg({ x: -9, y: -7.5, w: TILE_W, d: TILE_D, r: 1 }, SH_Z1, TILE_H, "", { lit: true, part: "cargo" })}</g>`);
+  out.push(`<g data-part="cargo" data-hue="copy" style="opacity:0">${tileSvg({ x: -9, y: -7.5, w: TILE_W, d: TILE_D, r: 1 }, SH_Z1, TILE_H, "", { lit: true, part: "cargo" })}</g>`);
   return out.join("");
 }
 
@@ -256,18 +256,18 @@ const needleAt = (ns) => {
   return k.lineOnTop([x - Math.sin(a) * 2.4, y + Math.cos(a) * 2.4], [x + Math.sin(a) * (DIAL_R - 3), y - Math.cos(a) * (DIAL_R - 3)], DIAL_TOP + 0.2, P);
 };
 
-const flyer = `<g data-part="flyer" style="opacity:0">${tileSvg({ x: -TILE_W / 2, y: -TILE_D / 2, w: TILE_W, d: TILE_D, r: 1 }, 0, TILE_H, "", { lit: true, part: "flyer" })}</g>`;
+const flyer = `<g data-part="flyer" data-hue="copy" style="opacity:0">${tileSvg({ x: -TILE_W / 2, y: -TILE_D / 2, w: TILE_W, d: TILE_D, r: 1 }, 0, TILE_H, "", { lit: true, part: "flyer" })}</g>`;
 
-const flyer2 = `<g data-part="flyer2" style="opacity:0">${tileSvg({ x: -L2_TW / 2, y: -L2_TD / 2, w: L2_TW, d: L2_TD, r: 1 }, 0, 3, "", { lit: true, part: "flyer2", size: 6.5 })}</g>`;
+const flyer2 = `<g data-part="flyer2" data-hue="copy" style="opacity:0">${tileSvg({ x: -L2_TW / 2, y: -L2_TD / 2, w: L2_TW, d: L2_TD, r: 1 }, 0, 3, "", { lit: true, part: "flyer2", size: 6.5 })}</g>`;
 
 const svg = k.figureSvg({
   width: WIDTH, height: HEIGHT,
   label: "منضدة قراءة تشرح الذاكرة المؤقتة: معالج بجواره رف صغير من أربع خانات (الذاكرة المؤقتة)، وفي الطرف البعيد صينية من ست عشرة بلاطة (الذاكرة الرئيسية) يصل إليها مكوك على قضيب لولبي. الطلب الموجود في الرف يُخدم فورًا، وغير الموجود يتطلب رحلة المكوك ثم يحل محل الأقدم استخدامًا.",
   body: [
-    plate(), processor(), rack(), slots(), level2(), railsBack(),
+    plate(), `<g data-hue="cpu">${processor()}</g>`, `<g data-hue="l1">${rack()}${slots()}</g>`, `<g data-hue="l2">${level2()}</g>`, `<g data-hue="rail">${railsBack()}</g>`,
     `<g data-part="shuttle" transform="${k.translateAlong(P, [HOME, 0, 0])}">${shuttle()}</g>`,
-    motor(), memory(), gauge(),
-    `<path data-part="needle" class="iso-line" data-tone="lit" data-free="start" d="${needleAt(0)}" style="stroke-width:1"/>`,
+    `<g data-hue="rail">${motor()}</g>`, `<g data-hue="ram">${memory()}</g>`, gauge(),
+    `<path data-part="needle" data-hue="copy" class="iso-line" data-tone="lit" data-free="start" d="${needleAt(0)}" style="stroke-width:1"/>`,
     flyer, flyer2,
   ],
 });
@@ -319,6 +319,7 @@ const TOUR = "ABACDABEAFBACGAEBFAHCBEA".split("");
 const say = (text) => { if (readout.textContent !== text) readout.textContent = text; stage.setAttribute("aria-valuetext", text); };
 function begin(key) {
   job = plan(key); clock = 0; nsTarget = 0;
+  delete readout.dataset.where;
   say("طلب " + key + " …");
   if (job.where === "l1") flash("s" + job.s1, 1);
   else ["cargo", "flyer", "flyer2"].forEach((n) => setLetter(n, key));
@@ -333,8 +334,9 @@ function finish() {
   touch(c1, job.s1, job.where !== "l1"); setPips();
   flash("s" + job.s1, 0);
   const total = count.l1 + count.l2 + count.mem;
-  const label = { l1: "إصابة L1 ✓ ", l2: "إصابة L2 ✓ ", mem: "إخفاق ✗ ذاكرة رئيسية " }[job.where];
-  say(label + job.key + " · " + job.ns + " ns · L1 " + count.l1 + " · L2 " + count.l2 + " · RAM " + count.mem + " من " + total);
+  const label = { l1: "L1 ✓ ", l2: "L2 ✓ ", mem: "RAM ✗ " }[job.where];
+  readout.dataset.where = job.where;
+  say(label + job.key + " · " + job.ns + " ns · " + count.l1 + "/" + count.l2 + "/" + count.mem);
   job = null;
 }
 function phaseAt(t) {
@@ -404,7 +406,7 @@ setPips(); pose();
 const body = k.plateHtml({
   fig: "شكل 1",
   title: "كيف تعمل الذاكرة المؤقتة",
-  hint: "انقر بلاطة في الذاكرة الرئيسية أو اضغط A–P",
+  hint: "انقر بلاطة زرقاء أو اضغط A–P",
   readout: "بارد: L1 وL2 فارغان",
   keys: [
     { mark: "lit", label: "النسخة المجلوبة: ما يتحرك عند الإخفاق" },
@@ -413,14 +415,40 @@ const body = k.plateHtml({
     { mark: "flat", label: "16 بلاطة بعيدة: الذاكرة الرئيسية RAM (≈100 ns)" },
   ],
   caption:
-    "اطلب حرفًا. إن كان في L1 بجوار المعالج فهي إصابة تُخدم خلال نحو 1 نانوثانية. وإن لم يكن، يذهب المكوك أولًا إلى L2 في منتصف الطريق: إن وجده هناك فهي إصابة L2 (نحو 4 نانوثوانٍ) وتُنسخ البلاطة إلى L1. وإن غاب عن المستويين يقطع المكوك القضيب كله إلى الذاكرة الرئيسية (نحو 100 نانوثانية)، ويضع نسخة في L2 وهو عائد ثم أخرى في L1. كل مستوى يطرد الأقدم استخدامًا (LRU)، والنقاط بجانب خانات L1 تعدّ عمرها. L1 صغير وسريع، وL2 أكبر وأبطأ قليلًا، فيلتقط ما طُرد من L1 قبل أن تضطر الرحلة الطويلة. الحركة مبطّأة للعين والمسافات ليست بمقياس؛ الأرقام في المؤشر والقراءة هي الأزمنة الحقيقية التقريبية.",
+    "اطلب حرفًا. إن كان في L1 بجوار المعالج فهي إصابة تُخدم خلال نحو 1 نانوثانية. وإن لم يكن، يذهب المكوك أولًا إلى L2 في منتصف الطريق: إن وجده هناك فهي إصابة L2 (نحو 4 نانوثوانٍ) وتُنسخ البلاطة إلى L1. وإن غاب عن المستويين يقطع المكوك القضيب كله إلى الذاكرة الرئيسية (نحو 100 نانوثانية)، ويضع نسخة في L2 وهو عائد ثم أخرى في L1. القراءة أسفل الشكل تعدّ الطلبات بالترتيب L1/L2/RAM. كل مستوى يطرد الأقدم استخدامًا (LRU)، والنقاط بجانب خانات L1 تعدّ عمرها. L1 صغير وسريع، وL2 أكبر وأبطأ قليلًا، فيلتقط ما طُرد من L1 قبل أن تضطر الرحلة الطويلة. الحركة مبطّأة للعين والمسافات ليست بمقياس؛ الأرقام في المؤشر والقراءة هي الأزمنة الحقيقية التقريبية.",
   body: `<div class="iso-stage" tabindex="0" role="application" aria-label="الذاكرة المؤقتة: اضغط حرفًا من A إلى P لطلبه">${svg}</div>`,
 });
+
+// ---------- colour: one hue per level, so the eye follows the data ----------
+const HUES = { cpu: "#a78bfa", l1: "#34d399", l2: "#fbbf24", ram: "#60a5fa", copy: "#fb7185", rail: "#94a3b8" };
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => "#" + hex(a).map((v, i) => Math.round(v * t + hex(b)[i] * (1 - t)).toString(16).padStart(2, "0")).join("");
+const DARK_BASE = "#10131a", LIGHT_BASE = "#ffffff";
+function hueVars(h, light) {
+  if (light) return `--anatomy-top:${mix(h, LIGHT_BASE, 0.16)};--anatomy-shade-0:${mix(h, "#d8dce4", 0.42)};--anatomy-shade-1:${mix(h, "#e2e6ec", 0.36)};--anatomy-shade-2:${mix(h, "#eceef2", 0.3)};--anatomy-shade-3:${mix(h, "#f4f5f8", 0.24)};--anatomy-face:${mix(h, LIGHT_BASE, 0.1)};--anatomy-hi:${mix(h, "#0b0d12", 0.55)};--anatomy-mid:${mix(h, "#5a6070", 0.7)};--anatomy-lo:${mix(h, "#b8bcc6", 0.55)};--anatomy-faint:${mix(h, "#dde0e6", 0.4)};--anatomy-dot:${mix(h, "#0b0d12", 0.7)};--anatomy-lit:${mix(h, "#000000", 0.75)};--anatomy-lit-top:${mix(h, LIGHT_BASE, 0.38)};--anatomy-lit-shade:${mix(h, "#ffffff", 0.6)}`;
+  return `--anatomy-top:${mix(h, DARK_BASE, 0.2)};--anatomy-shade-0:${mix(h, DARK_BASE, 0.06)};--anatomy-shade-1:${mix(h, DARK_BASE, 0.09)};--anatomy-shade-2:${mix(h, DARK_BASE, 0.12)};--anatomy-shade-3:${mix(h, DARK_BASE, 0.15)};--anatomy-face:${mix(h, DARK_BASE, 0.14)};--anatomy-hi:${mix(h, "#ffffff", 0.85)};--anatomy-mid:${mix(h, DARK_BASE, 0.62)};--anatomy-lo:${mix(h, DARK_BASE, 0.36)};--anatomy-faint:${mix(h, DARK_BASE, 0.22)};--anatomy-dot:${h};--anatomy-lit:${mix(h, "#ffffff", 0.75)};--anatomy-lit-top:${mix(h, DARK_BASE, 0.45)};--anatomy-lit-shade:${mix(h, DARK_BASE, 0.3)}`;
+}
+const light = theme === "light";
+const COLOR_CSS = [
+  light
+    ? `.iso[data-theme="light"]{--anatomy-page:#eef1f5;--anatomy-card:#fbfcfd;--anatomy-paper:#fbfcfd;--anatomy-top:#ffffff;--anatomy-shade-0:#d9dde5;--anatomy-shade-1:#e3e6ec;--anatomy-shade-2:#eceef2;--anatomy-shade-3:#f4f5f8}`
+    : `.iso{--anatomy-page:#07090d;--anatomy-card:${DARK_BASE};--anatomy-paper:${DARK_BASE};--anatomy-top:#1a1f29;--anatomy-shade-0:#0d1016;--anatomy-shade-1:#11151c;--anatomy-shade-2:#151a22;--anatomy-shade-3:#191e27;--anatomy-mid:#5d6676;--anatomy-lo:#353c49;--anatomy-faint:#252b36;--anatomy-halo:#000}`,
+  ...Object.entries(HUES).map(([name, h]) => `[data-hue="${name}"]{${hueVars(h, light)}}`),
+  `.iso-plate{background:${light ? "linear-gradient(180deg,#ffffff,#f3f6fa)" : `radial-gradient(120% 90% at 50% 35%,#151b26 0%,${DARK_BASE} 70%)`}}`,
+  `[data-part="needle"]{stroke:${HUES.copy}!important;stroke-width:1.3!important}`,
+  `[data-hue="copy"] .iso-solid>.iso-edge{stroke:${light ? "#be123c" : "#fda4af"}}`,
+  `[data-hue="copy"]{filter:drop-shadow(0 0 ${light ? 2 : 5}px ${HUES.copy}${light ? "66" : "aa"})}`,
+  `[data-hue="cpu"] [data-part="lamp-on"]{filter:drop-shadow(0 0 6px ${HUES.cpu})}`,
+  // legend swatches carry the level colours too
+  ...["copy", "l1", "l2", "ram"].map((name, i) => `.iso-key:nth-child(${i + 1}) .iso-swatch{${hueVars(HUES[name], light)}}.iso-key:nth-child(${i + 1}) .iso-swatch path{fill:${HUES[name]};stroke:${HUES[name]}}`),
+  `[data-readout][data-where="l1"]{color:${light ? "#047857" : HUES.l1}}[data-readout][data-where="l2"]{color:${light ? "#b45309" : HUES.l2}}[data-readout][data-where="mem"]{color:${light ? "#1d4ed8" : HUES.ram}}`,
+  `.iso-plate-corner[data-corner="title"]{color:var(--anatomy-strong);font-weight:600}`,
+].join("");
 
 const file = theme === "light" ? "cache-light.html" : "cache.html";
 const html = k.pageHtml({ title: "كيف تعمل الذاكرة المؤقتة", theme, body, script: kitScript() + live })
   .replace('<html lang="en">', '<html lang="ar" dir="rtl">')
   .replace("</title>", '</title><meta name="claude:search" content="An interactive isometric figure explaining how a CPU cache works, in Arabic. A small four-slot rack beside a processor is the cache; a far tray of sixteen tiles is main memory, with an eight-slot L2 rack midway along the shuttle lead-screw rail. Click a tile or press A to P to request it and watch hits (about 1 ns) and misses (about 100 ns) with LRU eviction and a live hit rate.">')
-  .replace("</style>", ".iso-svg{direction:ltr}.iso-plate-corner{direction:rtl}</style>");
+  .replace("</style>", ".iso-svg{direction:ltr}.iso-plate-corner{direction:rtl}" + COLOR_CSS + "</style>");
 writeFileSync(join(HERE, file), html);
 console.log("wrote", file);
