@@ -9,7 +9,7 @@ export function browserCsp(nonce: string, production: boolean, pathname?: string
       : pathname === "/diploma-challenge.html"
         ? " 'sha256-g1IYNPP4t1Bk/vKWOKDKYtKgvdnirQk7tennQUuGvno='"
         : pathname === "/final-review.html"
-          ? " 'sha256-xfdQoYUXEO1ZSwjZLSJfov4/MeeAgHD/ZhTU2P+yUUo='" : "";
+          ? " 'sha256-8IagZSq8XreIPQzyqN88JseuCqojGbaSIu9QlyO5nYc='" : "";
   return ["default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${standaloneHash}${production ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:", "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co" + (production ? "" : " http://localhost:* ws://localhost:*"),

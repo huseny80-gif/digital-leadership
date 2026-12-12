@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-xfdQoYUXEO1ZSwjZLSJfov4/MeeAgHD/ZhTU2P+yUUo='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-8IagZSq8XreIPQzyqN88JseuCqojGbaSIu9QlyO5nYc='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>النهائي — دليل المراجعة التفاعلي لخمس مواد</title>
 <style>
@@ -1947,8 +1947,8 @@ var QS={};try{QS=new URLSearchParams(location.search)}catch(e){QS={get:function(
 var ALLOW=(QS.get('s')||'').split(',').filter(function(x){return SUBJ.some(function(y){return y.id===x})});
 if(QS.get('embed')==='1'){try{document.documentElement.className+=' embed'}catch(e){}}
 function inAllow(id){return !ALLOW.length||ALLOW.indexOf(id)>-1}
-if(ALLOW.length&&st.subj!=='err'&&st.subj!=='exam'&&ALLOW.indexOf(st.subj)<0){st.subj=ALLOW[0];st.sec=st.subj==='cy'?'notes':'over'}
-function save(){try{localStorage.setItem(LS,JSON.stringify({subj:st.subj,sec:st.sec,prog:st.prog,log:st.log,best:st.best,mem:st.mem}))}catch(e){}}
+if(ALLOW.length&&(st.subj==='exam'||(st.subj!=='err'&&ALLOW.indexOf(st.subj)<0))){st.subj=ALLOW[0];st.sec=st.subj==='cy'?'notes':'over'}
+function save(){try{localStorage.setItem(LS,JSON.stringify({subj:st.subj,sec:st.sec,prog:st.prog,log:st.log,best:st.best,mem:st.mem,mig:st.mig}))}catch(e){}}
 var CAUSES=['سوء فهم','نسيان','خلط بين مفهومين','قراءة متسرعة','نقص في الأساس'];
 var LV=['','سهل','متوسط','صعب','صعب جداً'];
 var PTS={s:1,t:1,m:2,o:2,f:3};
@@ -1966,6 +1966,24 @@ SUBJ.forEach(function(s){
   (s.FX||[]).forEach(function(q,i){q.id=s.id+'x'+i;q.sid=s.id;q.s=AX[q.ax].src;q.vh=true;ALLQ[q.id]=q});
 });
 function S(id){for(var i=0;i<SUBJ.length;i++)if(SUBJ[i].id===id)return SUBJ[i]}
+/* ترحيل الحالة المحفوظة بعد حذف محتوى: أخطاء مسجلة لأسئلة لم تعد موجودة أو تغيّر ترتيبها */
+(function(){
+  var byText={};Object.keys(ALLQ).forEach(function(id){var q=ALLQ[id];if(q&&q.q&&!byText[q.q])byText[q.q]=id});
+  var before=(st.log||[]).length,dirty=false;
+  st.log=(st.log||[]).filter(function(e){
+    var q=ALLQ[e.id];
+    if(q&&q.q===e.q&&AX[q.ax])return true;
+    var id2=byText[e.q];
+    if(id2&&AX[ALLQ[id2].ax]){e.id=id2;e.sid=ALLQ[id2].sid;e.ax=ALLQ[id2].ax;dirty=true;return true}
+    return false;
+  });
+  if(st.log.length!==before)dirty=true;
+  st.best=st.best||{};
+  Object.keys(st.best).forEach(function(k){if(/^ess-/.test(k)&&!ALLQ[k.slice(4)]){delete st.best[k];dirty=true}});
+  if(!st.mig){Object.keys(st.best).forEach(function(k){if(k.indexOf('ess-rme')===0){delete st.best[k];dirty=true}});st.mig=1;dirty=true}
+  if(dirty)try{localStorage.setItem(LS,JSON.stringify({subj:st.subj,sec:st.sec,prog:st.prog,log:st.log,best:st.best,mem:st.mem,mig:st.mig}))}catch(e){}
+})();
+
 function secs(s){
   var b=[['over','نظرة عامة'],['paper','ورقة نموذجية ★★'],['axes','المحاور'],['tutor','المعلم'],['quiz','اختبر نفسك'],['summ','الملخص'],['rev','ورقة المراجعة']];
   if(s.id==='cy')b=[['notes','ملاحظات الأستاذ ★'],['paper','ورقة الأستاذ ★★'],['over','نظرة عامة'],['axes','المحاور'],['tutor','المعلم'],['quiz','اختبر نفسك'],['exam','نموذج الامتحان'],['reg','سجل المخاطر'],['summ','الملخص'],['rev','ورقة المراجعة']];
